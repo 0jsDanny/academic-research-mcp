@@ -1,225 +1,265 @@
-# 🔬 Academic Research & Sci-Hub MCP Server
+<div align="center">
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python: 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Model Context Protocol](https://img.shields.io/badge/Protocol-MCP%202024--11--05-green.svg)](https://modelcontextprotocol.io/)
-[![FastMCP](https://img.shields.io/badge/FastMCP-v1.3-orange.svg)](https://github.com/modelcontextprotocol/python-sdk)
+# 🔬 Academic Research MCP
 
-> **Empower AI agents to conduct real-world academic literature reviews, citation snowballing, and multi-tiered full-text PDF retrieval.**
+**A citation-aware MCP server for multi-database literature screening, snowballing, AI summarization, and 5-tier full-text PDF retrieval.**
 
-Unlike basic academic search tools that only perform rudimentary keyword matching, **Academic Research MCP** simulates how human researchers actually conduct literature reviews: multi-database screening, citation ranking, backward and forward citation chaining (*snowballing*), and dual-tier full-text retrieval (Sci-Hub + Open Access fallbacks).
+[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![MCP Protocol](https://img.shields.io/badge/MCP-FastMCP_stdio-10B981?style=for-the-badge)](https://modelcontextprotocol.io/)
+[![uv Ready](https://img.shields.io/badge/uv-Ready-DE5FE9?style=for-the-badge&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
+
+[Why This Server](#-why-this-server) •
+[Architecture](#-architecture--pipelines) •
+[Databases](#-databases--integrations) •
+[MCP Tools](#-available-mcp-tools) •
+[Quickstart](#-installation--quickstart) •
+[Configuration](#-client-configuration)
+
+</div>
 
 ---
 
-## 📑 Table of Contents
-
-- [Why This Server?](#-why-this-server)
-- [Architecture & Workflow](#-architecture--workflow)
-- [Databases Covered](#-databases-covered)
-- [Available MCP Tools](#-available-mcp-tools)
-- [Installation & Quickstart](#-installation--quickstart)
-- [Configuration Guides](#-configuration-guides)
-  - [Google Antigravity IDE](#google-antigravity-ide)
-  - [Claude Desktop](#claude-desktop)
-  - [Cursor IDE](#cursor-ide)
-- [Environment Variables](#-environment-variables)
-- [Usage Examples](#-usage-examples)
-- [License & Disclaimer](#-license--disclaimer)
+> [!TIP]
+> **Built for real literature reviews, not naive keyword matching.**
+> **Academic Research MCP** mirrors how human researchers work: cross-database screening sorted by citation impact, backward/forward citation *snowballing*, Semantic Scholar TLDR extraction, BibTeX export, and a 5-tier PDF resolution waterfall that seamlessly handles both legacy paywalled journals and post-2021 Open Access publications.
 
 ---
 
 ## 💡 Why This Server?
 
-Standard academic tools and simple MCP servers suffer from four critical flaws:
-1. **Arbitrary Ranking**: They return results sorted only by raw textual query matching, omitting foundational papers with thousands of citations.
-2. **Missing Citations (Snowballing)**: Real researchers never rely on keywords alone; they follow citation graphs (*backward references* and *forward citing works*).
-3. **The 2021 Sci-Hub Freeze**: The Sci-Hub repository has limited updates for papers published between 2021 and 2026. Without legal Open Access fallbacks (Unpaywall, Europe PMC), recent papers fail to resolve.
-4. **Blind Spots**: They ignore regional literature (e.g., Latin American public health in **SciELO**) and cutting-edge **Preprints** (**medRxiv**, **bioRxiv**, **arXiv**).
-
-**Academic Research MCP** solves all of these.
-
----
-
-## 🏛 Architecture & Workflow
-
-```
-                        [ USER / AI AGENT ]
-                                 │
-                                 ▼
-                     1. MULTI-DATABASE SCREENING
-       ┌─────────────────────────┼─────────────────────────┐
-       ▼                         ▼                         ▼
-   Europe PMC / PubMed         SciELO            Preprint Repositories
-   (Global Health / Bio)   (Latin America / SUS)  (bioRxiv, medRxiv, arXiv)
-       │                         │                         │
-       └─────────────────────────┼─────────────────────────┘
-                                 ▼
-                     2. SEMINAL SELECTION (Top Cited)
-                                 │
-                                 ▼
-                     3. CITATION SNOWBALLING
-              ┌──────────────────┴──────────────────┐
-              ▼                                     ▼
-     get_paper_references                  get_paper_citations
-   (Backward: Foundational)              (Forward: State of the Art)
-              │                                     │
-              └──────────────────┬──────────────────┘
-                                 ▼
-                     4. DUAL-TIER PDF RESOLUTION
-              ┌──────────────────┴──────────────────┐
-              ▼                                     ▼
-        Sci-Hub Mirror                        Open Access
-     (Paywalled Publishers:              (Unpaywall / Repositories:
-   Elsevier, Springer, Wiley)                Recent & Open Works)
-              └──────────────────┬──────────────────┘
-                                 ▼
-                        download_scihub_pdf
-                     (Direct binary download)
-```
-
----
-
-## 🌐 Databases Covered
-
-| Source | Scope | Key Strengths |
+| Capability | Typical Academic MCPs | Academic Research MCP |
 | :--- | :--- | :--- |
-| **Europe PMC / PubMed** | Biomedical & Health | 45M+ abstracts, PMC full text, citation counts, MeSH terms. |
-| **OpenAlex** | All Academic Sciences | 250M+ works, global citation graphs, institution and author links. |
-| **SciELO** | Latin America & Brazil | Regional epidemiology, public health (DATASUS, Fiocruz, CSP). |
-| **Preprint Servers** | bioRxiv, medRxiv, arXiv | Cutting-edge 2024–2026 pre-prints before peer-reviewed journal release. |
-| **Sci-Hub** | Subscription Journals | Automated TLS spoofing via `curl_cffi` to bypass paywalls and bot challenges. |
-| **Unpaywall** | Legal Open Access | Institutional repository manuscripts, green/gold OA for recent publications. |
+| **Result Ranking** | Raw keyword relevance only | Citation-ranked (`citations`), `date`, or `relevance` across databases |
+| **Literature Discovery** | Single query, isolated results | Backward & forward **snowballing** + co-citation similarity graphs |
+| **Regional & Preprint Coverage** | Often US/EU journals only | Dedicated **SciELO** (Latin America / Brazil) + **bioRxiv / medRxiv / arXiv** |
+| **Post-2021 Paywall Gap** | Fails when Sci-Hub lacks newer DOIs | **5-tier waterfall**: Direct OA → Sci-Hub (`curl_cffi`) → Repo → Unpaywall → SciDB |
+| **Research Output** | Plain text metadata dumps | Verified `%PDF` binary downloads, `.bib` export, & bilingual author emails |
+
+---
+
+## 🏛 Architecture & Pipelines
+
+### 1. End-to-End Literature Review Workflow
+
+```mermaid
+flowchart LR
+    Agent(["🤖 AI Agent / Researcher"]) --> Screen
+
+    subgraph Screen["1 · Multi-Database Screening"]
+        direction TB
+        EPMC["Europe PMC / PubMed<br/>Biomedical & MeSH"]
+        OAlex["OpenAlex<br/>250M+ Global Works"]
+        SciELO["SciELO Network<br/>LatAm & Public Health"]
+        Pre["Preprint Servers<br/>bioRxiv · medRxiv · arXiv"]
+    end
+
+    Screen --> Rank["2 · Seminal Triage<br/>Sort by Citations + Ai2 TLDR"]
+
+    subgraph Graph["3 · Snowballing & Graph Expansion"]
+        direction TB
+        Back["get_paper_references<br/>Backward: Foundations"]
+        Fwd["get_paper_citations<br/>Forward: State of the Art"]
+        Sim["get_similar_papers<br/>Co-citation Discovery"]
+    end
+
+    Rank --> Graph
+    Graph --> Resolve["4 · 5-Tier PDF Waterfall<br/>resolve_paper_access"]
+
+    subgraph Output["5 · Local Research Artifacts"]
+        direction TB
+        PDF["download_scihub_pdf<br/>Verified %PDF Binary"]
+        Bib["export_papers_to_bibtex<br/>Zotero / VOSviewer .bib"]
+        Mail["generate_author_request_template<br/>PT / EN Reprint Request"]
+    end
+
+    Resolve --> Output
+```
+
+### 2. Five-Tier Full-Text PDF Resolution Waterfall
+
+Every call to `search_academic_papers`, `search_scihub_by_doi`, or `search_scihub_by_title` runs `resolve_paper_access()` in strict priority order to maximize retrieval rate while respecting Open Access availability:
+
+```mermaid
+flowchart TD
+    Start(["DOI + Optional OA Metadata"]) --> T1{"Tier 1: Direct .pdf<br/>OA URL?"}
+    T1 -- "Yes" --> Hit(["✅ Return PDF URL"])
+    T1 -- "No" --> T2{"Tier 2: Sci-Hub Mirror<br/>curl_cffi TLS Impersonation"}
+    T2 -- "Found" --> Hit
+    T2 -- "Miss" --> T3{"Tier 3: Known OA /<br/>Repository Landing URL?"}
+    T3 -- "Yes" --> Hit
+    T3 -- "No" --> T4{"Tier 4: Unpaywall API<br/>Green / Gold OA"}
+    T4 -- "Found" --> Hit
+    T4 -- "Miss" --> T5{"Tier 5: Anna's Archive SciDB<br/>if ANNAS_ARCHIVE_COOKIE set"}
+    T5 -- "Found" --> Hit
+    T5 -- "Miss" --> Fallback["⚠️ Return Fallback Search Links<br/>SciDB · Scholar · ResearchGate"]
+    Fallback --> Outreach["✉️ generate_author_request_template<br/>PT / EN Author Email"]
+```
+
+---
+
+## 🌐 Databases & Integrations
+
+| Source / Engine | Scope | Primary Role | Implementation Highlights |
+| :--- | :--- | :--- | :--- |
+| **Europe PMC / PubMed** | Biomedical & Health | Global health screening | 45M+ records, `CITED desc` ranking, direct PMC PDF extraction |
+| **OpenAlex** | All Academic Sciences | Catalog, SciELO & citation graph | 250M+ works, citation/reference chaining, related-work discovery |
+| **SciELO** *(via OpenAlex)* | Latin America & Brazil | Regional epidemiology & SUS | Filtered by SciELO publisher lineage; supports PT / ES / EN queries |
+| **Preprints** *(via OpenAlex)* | bioRxiv, medRxiv, arXiv | Cutting-edge unpublished work | Filters by preprint repository ID or `type:preprint`, newest-first sorting |
+| **Semantic Scholar (Ai2)** | Cross-disciplinary | AI summaries & recommendations | 1-sentence TLDRs, `influentialCitationCount`, recommendation fallback |
+| **Sci-Hub** | Paywalled Publishers | Legacy subscription retrieval | Browser TLS fingerprint spoofing (`chrome124` via `curl_cffi`) |
+| **Unpaywall** | Legal Open Access | Post-2021 OA manuscript fallback | Institutional repositories & green/gold OA PDF resolution |
+| **Anna's Archive SciDB** | Archival Literature | Optional authenticated tier | Activated automatically when `ANNAS_ARCHIVE_COOKIE` is configured |
+| **Crossref & `doi.org`** | DOI Metadata Registry | Citations & author outreach | Official `application/x-bibtex` export and author metadata lookup |
 
 ---
 
 ## 🛠 Available MCP Tools
 
-### 1. `search_academic_papers`
+The server exposes **12 tools** over `stdio` via FastMCP:
+
+| Category | Tool | Purpose |
+| :--- | :--- | :--- |
+| **Screening** | `search_academic_papers` | Unified search across `europe_pmc`, `openalex`, `scielo`, `preprints`, `biorxiv`, `medrxiv`, `arxiv` |
+| **Screening** | `search_scielo_latin_america` | Dedicated Latin American & Brazilian scientific literature search |
+| **Screening** | `search_preprints_database` | Search preprints across `all`, `medrxiv`, `biorxiv`, or `arxiv` |
+| **Citation Graph** | `get_paper_citations` | **Forward snowballing**: top cited works that cite a target DOI |
+| **Citation Graph** | `get_paper_references` | **Backward snowballing**: top cited foundational references of a DOI |
+| **Citation Graph** | `get_similar_papers` | Co-citation & semantic similarity discovery (OpenAlex + Semantic Scholar) |
+| **AI Analysis** | `get_paper_tldr` | 1-sentence Semantic Scholar TLDR and influential citation metrics |
+| **PDF Resolution** | `search_scihub_by_doi` | Resolve full-text PDF URL from a DOI via the 5-tier waterfall |
+| **PDF Resolution** | `search_scihub_by_title` | Resolve DOI from an article title and retrieve its PDF URL |
+| **PDF Resolution** | `download_scihub_pdf` | Stream PDF to disk and verify `%PDF` binary header integrity |
+| **Export & Outreach** | `export_papers_to_bibtex` | Fetch official BibTeX entries for multiple DOIs and write a `.bib` file |
+| **Export & Outreach** | `generate_author_request_template` | Generate a polite PT or EN email/ResearchGate message to the first author |
+
+<details>
+<summary><b>📖 Detailed Tool Signatures & Parameters (click to expand)</b></summary>
+
+#### 1. `search_academic_papers`
 Unified search engine with citation ranking and automated PDF resolution.
-* **Arguments**:
-  * `query` *(string, required)*: Keywords or topic.
-  * `num_results` *(integer, default: 10)*: Max records to return (up to 50).
-  * `sort_by` *(string, default: "citations")*: `"citations"` (most cited first), `"relevance"`, or `"date"`.
-  * `database` *(string, default: "europe_pmc")*: `"europe_pmc"`, `"openalex"`, `"scielo"`, `"preprints"`, `"biorxiv"`, `"medrxiv"`, `"arxiv"`.
-  * `year_min` / `year_max` *(integer, optional)*: Filter publication range (e.g., `2021`).
+- `query` (`str`, required): Keywords or topic.
+- `num_results` (`int`, default `10`, max `50`): Max records to return.
+- `sort_by` (`str`, default `"citations"`): `"citations"`, `"relevance"`, or `"date"`.
+- `database` (`str`, default `"europe_pmc"`): `"europe_pmc"`, `"openalex"`, `"scielo"`, `"preprints"`, `"biorxiv"`, `"medrxiv"`, or `"arxiv"`.
+- `year_min` / `year_max` (`int`, optional): Publication year bounds (applied to OpenAlex, SciELO, and Preprints).
 
-### 2. `search_scielo_latin_america`
-Specialized search for Latin American and Brazilian literature.
-* **Arguments**:
-  * `query` *(string, required)*: Term in Portuguese, Spanish, or English.
-  * `num_results` *(integer, default: 10)*: Number of papers.
-  * `sort_by` *(string, default: "citations")*: `"citations"` or `"relevance"`.
+#### 2. `search_scielo_latin_america`
+Specialized search for Latin American and Brazilian health & scientific literature.
+- `query` (`str`, required): Query in Portuguese, Spanish, or English.
+- `num_results` (`int`, default `10`): Max records to return.
+- `sort_by` (`str`, default `"citations"`): `"citations"` or `"relevance"`.
+- `year_min` / `year_max` (`int`, optional): Publication year bounds.
 
-### 3. `search_preprints_database`
+#### 3. `search_preprints_database`
 Direct search for unpublished and pre-print research.
-* **Arguments**:
-  * `query` *(string, required)*: Search query.
-  * `repository` *(string, default: "all")*: `"all"`, `"medrxiv"`, `"biorxiv"`, or `"arxiv"`.
-  * `num_results` *(integer, default: 10)*: Number of papers.
-  * `sort_by` *(string, default: "date")*: `"date"` (newest first) or `"citations"`.
+- `query` (`str`, required): Topic keywords.
+- `repository` (`str`, default `"all"`): `"all"`, `"medrxiv"`, `"biorxiv"`, or `"arxiv"`.
+- `num_results` (`int`, default `10`): Number of preprints to return.
+- `sort_by` (`str`, default `"date"`): `"date"` (newest first) or `"citations"`.
+- `year_min` (`int`, optional): Minimum publication year.
 
-### 4. `get_paper_citations` (*Forward Snowballing*)
-Discovers subsequent breakthroughs and debates that cited a given paper.
-* **Arguments**:
-  * `doi` *(string, required)*: Target paper DOI.
-  * `num_results` *(integer, default: 10)*: Max citing papers to return.
+#### 4. `get_paper_citations` *(Forward Snowballing)*
+- `doi` (`str`, required): Target paper DOI.
+- `num_results` (`int`, default `10`): Max citing papers to return.
 
-### 5. `get_paper_references` (*Backward Snowballing*)
-Recovers foundational methodologies and classical works cited in the paper.
-* **Arguments**:
-  * `doi` *(string, required)*: Target paper DOI.
-  * `num_results` *(integer, default: 10)*: Max cited references to return.
+#### 5. `get_paper_references` *(Backward Snowballing)*
+- `doi` (`str`, required): Target paper DOI.
+- `num_results` (`int`, default `10`): Max referenced papers to return.
 
-### 6. `search_scihub_by_doi`
-Resolves direct PDF URL for any DOI via Sci-Hub with Open Access fallback.
-* **Arguments**:
-  * `doi` *(string, required)*: Target DOI.
+#### 6. `get_similar_papers` *(Co-Citation Discovery)*
+- `doi` (`str`, required): Seed paper DOI.
+- `num_results` (`int`, default `10`): Max related papers to return.
 
-### 7. `search_scihub_by_title`
-Finds an article by exact or partial title, recovers its DOI, and resolves the PDF.
-* **Arguments**:
-  * `title` *(string, required)*: Article title.
+#### 7. `get_paper_tldr` *(Ai2 Semantic Scholar Summary)*
+- `doi` (`str`, required): Target paper DOI.
 
-### 8. `download_scihub_pdf`
-Streams and writes the PDF file directly to local disk, verifying `%PDF` headers.
-* **Arguments**:
-  * `pdf_url` *(string, required)*: Direct PDF URL.
-  * `output_path` *(string, required)*: Local file path (e.g. `C:/Users/User/Downloads/paper.pdf`).
+#### 8. `search_scihub_by_doi`
+- `doi` (`str`, required): Target DOI (URL prefixes like `https://doi.org/` are stripped automatically).
 
-### 9. `get_paper_tldr` (*Ai2 Asta / Semantic Scholar AI Summary*)
-Retrieves a 1-sentence AI executive summary (TLDR) and influential citation count.
-* **Arguments**:
-  * `doi` *(string, required)*: Target paper DOI.
+#### 9. `search_scihub_by_title`
+- `title` (`str`, required): Exact or partial article title.
 
-### 10. `get_similar_papers` (*ResearchRabbit-style Discovery*)
-Finds semantically and co-citationally related papers starting from a seed paper.
-* **Arguments**:
-  * `doi` *(string, required)*: Seed paper DOI.
-  * `num_results` *(integer, default: 10)*: Number of similar papers.
+#### 10. `download_scihub_pdf`
+- `pdf_url` (`str`, required): Direct PDF URL obtained from resolution/search results.
+- `output_path` (`str`, required): Local destination path (e.g., `C:/Users/User/Downloads/paper.pdf`).
 
-### 11. `export_papers_to_bibtex` (*Zotero & VOSviewer Integration*)
-Exports official BibTeX citations for a list of DOIs into a `.bib` file for instant drag-and-drop into reference managers or network mapping tools.
-* **Arguments**:
-  * `dois` *(array of strings, required)*: List of DOIs.
-  * `output_path` *(string, required)*: Local `.bib` destination path.
+#### 11. `export_papers_to_bibtex` *(Zotero & VOSviewer)*
+- `dois` (`list[str]`, required): List of DOIs to export.
+- `output_path` (`str`, required): Local `.bib` output path.
 
-### 12. `generate_author_request_template` (*Direct Author Request*)
-Generates a polite, ready-to-send email or ResearchGate message to the corresponding author when an article cannot be found in open repositories.
-* **Arguments**:
-  * `doi` *(string, required)*: Target paper DOI.
-  * `language` *(string, default: "pt")*: `"pt"` or `"en"`.
+#### 12. `generate_author_request_template`
+- `doi` (`str`, required): Target paper DOI.
+- `language` (`str`, default `"pt"`): `"pt"` (Portuguese) or `"en"` (English).
+
+</details>
 
 ---
 
 ## 🚀 Installation & Quickstart
 
 ### Prerequisites
-* **Python 3.10+**
-* [uv](https://astral.sh/uv) (recommended) or standard `pip`
+- **Python 3.10+**
+- [`uv`](https://docs.astral.sh/uv/) *(recommended)* or `pip`
 
-### Using `uv` (Recommended)
-
-Clone the repository and install dependencies in an isolated virtual environment:
+### Clone & Install
 
 ```bash
-git clone https://github.com/your-username/academic-research-mcp.git
+git clone https://github.com/0jsDanny/academic-research-mcp.git
 cd academic-research-mcp
+```
 
-# Create environment and install
+Using **`uv`** *(recommended)*:
+```bash
 uv venv
 uv pip install -e .
 ```
 
+Using **`pip`**:
+```bash
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e .
+```
+
+Verify the CLI entry point works:
+```bash
+uv run academic-mcp
+```
+
 ---
 
-## ⚙ Configuration Guides
+## ⚙ Client Configuration
 
-### Google Antigravity IDE
-
-Add to `~/.gemini/config/mcp_config.json`:
+<details open>
+<summary><b>Google Antigravity IDE</b> — <code>~/.gemini/config/mcp_config.json</code></summary>
 
 ```json
 {
   "mcpServers": {
     "academic-scihub": {
-      "command": "python",
+      "command": "uv",
       "args": [
-        "-u",
-        "/path/to/academic-research-mcp/src/academic_mcp/server.py"
+        "run",
+        "--directory",
+        "/path/to/academic-research-mcp",
+        "academic-mcp"
       ],
       "env": {
         "PYTHONUNBUFFERED": "1",
         "SCIHUB_BASE_URL": "https://sci-hub.ren",
-        "SCIHUB_TIMEOUT_SECONDS": "10"
+        "SCIHUB_TIMEOUT_SECONDS": "12"
       }
     }
   }
 }
 ```
 
-### Claude Desktop
+</details>
 
-Add to `claude_desktop_config.json`:
+<details>
+<summary><b>Claude Desktop</b> — <code>claude_desktop_config.json</code></summary>
 
 ```json
 {
@@ -240,20 +280,26 @@ Add to `claude_desktop_config.json`:
 }
 ```
 
-### Cursor IDE
+</details>
 
-Add to `.cursor/mcp.json`:
+<details>
+<summary><b>Cursor IDE</b> — <code>.cursor/mcp.json</code></summary>
 
 ```json
 {
   "mcpServers": {
     "academic-scihub": {
       "command": "python",
-      "args": ["-u", "/path/to/academic-research-mcp/src/academic_mcp/server.py"]
+      "args": ["-u", "/path/to/academic-research-mcp/src/academic_mcp/server.py"],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
     }
   }
 }
 ```
+
+</details>
 
 ---
 
@@ -261,21 +307,27 @@ Add to `.cursor/mcp.json`:
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
-| `SCIHUB_BASE_URL` | `https://sci-hub.ren` | Primary active mirror URL. |
-| `SCIHUB_TIMEOUT_SECONDS` | `12` | Network request timeout per mirror. |
-| `PYTHONUNBUFFERED` | `1` | Ensures immediate non-blocking stdio JSON-RPC transmission. |
+| `SCIHUB_BASE_URL` | `https://sci-hub.ren` | Primary Sci-Hub mirror URL used in Tier 2 resolution. |
+| `SCIHUB_TIMEOUT_SECONDS` | `12` | HTTP request timeout (in seconds) for Sci-Hub and SciDB lookups. |
+| `ANNAS_ARCHIVE_COOKIE` | *(unset)* | Optional authenticated session cookie enabling Tier 5 Anna's Archive SciDB fallback. |
+| `PYTHONUNBUFFERED` | `1` | Recommended for MCP clients to ensure immediate `stdio` JSON-RPC flushing. |
+
+> [!NOTE]
+> `ANNAS_ARCHIVE_COOKIE` is completely optional. Without it, unresolved paywalled papers still return direct fallback search links (SciDB, Google Scholar, ResearchGate) for manual inspection or author outreach.
 
 ---
 
-## 🧪 Usage Examples
+## 🧪 Demo Workflow
 
-Run the complete workflow demo:
+Run the included end-to-end pipeline example ([`examples/demo_workflow.py`](examples/demo_workflow.py)):
 
 ```bash
 python examples/demo_workflow.py
 ```
 
-Output:
+<details>
+<summary><b>Sample Console Output (click to expand)</b></summary>
+
 ```text
 ======================================================================
 STEP 1: MULTI-DATABASE SCREENING
@@ -304,10 +356,31 @@ Downloading from: https://sci.bban.top/pdf/10.1016/j.antiviral.2009.10.008.pdf#v
 Download result: {'success': True, 'path': '.../sample_downloaded_paper.pdf', 'size_bytes': 2852792}
 ```
 
+</details>
+
+---
+
+## 📁 Project Structure
+
+```text
+academic-research-mcp/
+├── examples/
+│   └── demo_workflow.py          # 4-step literature review demonstration
+├── src/
+│   └── academic_mcp/
+│       ├── __init__.py
+│       ├── search_engine.py      # Database clients, 5-tier resolver, BibTeX & outreach
+│       └── server.py             # FastMCP stdio server & 12 tool definitions
+├── pyproject.toml                # Package metadata & academic-mcp entry point
+├── requirements.txt              # Pinned runtime dependencies
+└── LICENSE                       # MIT License
+```
+
 ---
 
 ## 📄 License & Disclaimer
 
-This project is licensed under the [MIT License](LICENSE).
+Licensed under the [MIT License](LICENSE).
 
-**Disclaimer**: This tool is developed for educational, academic, and research purposes. Users are responsible for complying with copyright laws, publisher terms of service, and local intellectual property regulations.
+> [!WARNING]
+> **Academic & Legal Disclaimer**: This project is intended strictly for educational, academic, and research workflows. Users are solely responsible for complying with applicable copyright laws, publisher terms of service, and local intellectual property regulations in their jurisdiction.
