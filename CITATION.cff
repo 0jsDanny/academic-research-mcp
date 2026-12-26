@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software in your research or tooling, please cite it using the metadata below."
+type: software
+title: "academic-research-mcp"
+authors:
+  - name: "Daniel"
+    alias: "0jsDanny"
+repository-code: "https://github.com/0jsDanny/academic-research-mcp"
+url: "https://github.com/0jsDanny/academic-research-mcp"
+license: "MIT"
+version: "1.0.0"
+date-released: "2026-12-14"
+keywords:
+  - mcp
+  - model-context-protocol
+  - academic-research
+  - literature-review
+  - openalex
+  - europe-pmc
+  - scielo
+  - bibtex
+  - fastmcp
+  - bibliometrics

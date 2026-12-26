@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a bug in academic-research-mcp
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Affected MCP Tool / Database
+      placeholder: "e.g. search_academic_papers / openalex"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, and MCP client
+      placeholder: "e.g. Windows 11, Python 3.12, Claude Desktop"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal arguments or snippet (do not include cookies or API keys)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs
+      render: text

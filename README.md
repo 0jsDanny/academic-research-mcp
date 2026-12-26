@@ -4,10 +4,12 @@
 
 **A citation-aware MCP server for multi-database literature screening, snowballing, AI summarization, and 5-tier full-text PDF retrieval.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![MCP Protocol](https://img.shields.io/badge/MCP-FastMCP_stdio-10B981?style=for-the-badge)](https://modelcontextprotocol.io/)
-[![uv Ready](https://img.shields.io/badge/uv-Ready-DE5FE9?style=for-the-badge&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
+[![build](https://img.shields.io/github/actions/workflow/status/0jsDanny/academic-research-mcp/ci.yml?branch=main&label=build&style=flat)](https://github.com/0jsDanny/academic-research-mcp/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue?style=flat)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.10%2B-blue?style=flat)](https://www.python.org/)
+[![MCP](https://img.shields.io/badge/MCP-FastMCP%20stdio-10B981?style=flat)](https://modelcontextprotocol.io/)
+[![uv](https://img.shields.io/badge/uv-ready-DE5FE9?style=flat)](https://docs.astral.sh/uv/)
+[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-v2.1%20adopted-ff69b4?style=flat)](CODE_OF_CONDUCT.md)
 
 [Why This Server](#-why-this-server) •
 [Architecture](#-architecture--pipelines) •

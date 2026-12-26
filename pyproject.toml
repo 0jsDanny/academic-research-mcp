@@ -4,10 +4,32 @@ version = "1.0.0"
 description = "Advanced Academic Research & Sci-Hub MCP Server with Multi-Database Screening, Snowballing Citation Chaining, and Automated Full-Text PDF Retrieval."
 readme = "README.md"
 authors = [
-    { name = "Daniel & Contributors" }
+    { name = "Daniel", email = "0jsdanny@gmail.com" }
 ]
 license = { text = "MIT" }
 requires-python = ">=3.10"
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "academic-research",
+    "literature-review",
+    "openalex",
+    "europe-pmc",
+    "scielo",
+    "bibtex",
+    "fastmcp",
+    "bibliometrics",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
 dependencies = [
     "mcp<2",
     "pydantic<2.11",
@@ -15,6 +37,11 @@ dependencies = [
     "curl-cffi>=0.14.0",
     "beautifulsoup4>=4.12.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/0jsDanny/academic-research-mcp"
+Repository = "https://github.com/0jsDanny/academic-research-mcp"
+Issues = "https://github.com/0jsDanny/academic-research-mcp/issues"
 
 [project.scripts]
 academic-mcp = "academic_mcp.server:main"
