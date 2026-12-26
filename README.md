@@ -6,6 +6,7 @@
 
 [![build](https://img.shields.io/github/actions/workflow/status/0jsDanny/academic-research-mcp/ci.yml?branch=main&label=build&style=flat)](https://github.com/0jsDanny/academic-research-mcp/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue?style=flat)](LICENSE)
+[![release](https://img.shields.io/github/v/release/0jsDanny/academic-research-mcp?style=flat)](https://github.com/0jsDanny/academic-research-mcp/releases)
 [![python](https://img.shields.io/badge/python-3.10%2B-blue?style=flat)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/MCP-FastMCP%20stdio-10B981?style=flat)](https://modelcontextprotocol.io/)
 [![uv](https://img.shields.io/badge/uv-ready-DE5FE9?style=flat)](https://docs.astral.sh/uv/)

@@ -20,11 +20,11 @@ pip install -e .
 
 ## Verification
 
-Before submitting a PR, verify bytecode compilation and clean module imports:
+Before submitting a PR, verify bytecode compilation and run the mocked unit test suite:
 
 ```bash
 python -m compileall -q src
-python -c "import academic_mcp, academic_mcp.server; print('OK')"
+pytest -v
 ```
 
 ## Pull Request Guidelines
